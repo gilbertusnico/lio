@@ -4,13 +4,13 @@ Web aktivitas belajar huruf A–Z untuk **anak usia 5 tahun (TK B)**, sudut jual
 
 Baca file ini dulu sebelum mengerjakan apa pun. Bagian 1–3 adalah yang berlaku sekarang; bagian 4 adalah arsip rencana lama (versi berbayar) yang **tidak dipakai**.
 
-## 1. Status dan aturan kerja (18 Nov 2026)
+## 1. Status dan aturan kerja (22 Nov 2026)
 
-- Semua butir 1–12 (bagian 5) selesai. `main` = branch `claude/adoring-thompson-1l418n`. Vercel tersambung ke `main` (lio-huruf.vercel.app); pemilik yang mengurus Vercel, jangan diutak-atik.
+- Petualangan Huruf (butir 1–12, bagian 5) dan Petualangan Angka (bagian 1b) selesai dan sudah di `main`. Vercel tersambung ke `main` (lio-huruf.vercel.app); pemilik yang mengurus Vercel, jangan diutak-atik. Branch lama `claude/adoring-thompson-1l418n` (tempat kerja Petualangan Huruf) sudah dihapus 22 Nov; isinya sudah ada semua di `main`.
 - Sudah dicek pemilik di HP asli (18 Nov): seret bayangan, bunyi, dan cover oke.
 - **Aturan dari pemilik**:
   - Bahasa Indonesia, santai.
-  - Kerja di branch `claude/adoring-thompson-1l418n`, commit + push sering. **Jangan merge ke `main` sebelum pemilik bilang.**
+  - Kerja di **branch fitur** (mis. `fitur/angka`; untuk pekerjaan baru buat branch baru dari `main`, atau pakai branch yang ditentukan sesi), commit + push sering. **Jangan merge ke `main` sebelum pemilik bilang** (merge ke `main` = langsung tayang di Vercel).
   - Bunyi "salah" (`oops`) dan tombol musik **TETAP seperti semula** (tombol musik hanya mematikan musik, efek suara selalu menyala).
   - Sesi panjang dengan banyak tangkapan layar boros limit: satu model per sesi, tes secukupnya.
   - MacBook pemilik (2019) lemot: build dan tooling harus ringan.

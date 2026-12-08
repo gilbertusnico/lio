@@ -79,6 +79,12 @@ export default function Game() {
     setNumProgress(loadNumProgress());
     setMusicOn(musicPref());
     LIO_POSES.forEach((p) => { new Image().src = lioSrc(p); }); // supaya ganti pose tidak berkedip
+    // PWA: simpan semua file game di HP supaya bisa main tanpa internet (out/sw.js, dibuat saat build).
+    // Didaftarkan agak belakangan supaya tidak berebut dengan pemuatan layar pertama.
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
+      const t = setTimeout(() => navigator.serviceWorker.register("/sw.js").catch(() => {}), 2000);
+      return () => clearTimeout(t);
+    }
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 

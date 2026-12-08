@@ -5,9 +5,9 @@ export const dynamic = "force-static";
 /** Supaya bisa dipasang di layar utama HP dan dibuka seperti aplikasi (tegak, tanpa bilah alamat). */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Belajar Bareng Lio: Petualangan Huruf",
-    short_name: "Lio Huruf",
-    description: "Belajar huruf A–Z bersama Lio si Singa.",
+    name: "Belajar Bareng Lio",
+    short_name: "Belajar Lio",
+    description: "Belajar huruf A–Z dan angka 1–10 bersama Lio si Singa.",
     lang: "id",
     start_url: "/",
     display: "standalone",

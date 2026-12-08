@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { LINE, type Glyph, type Pt } from "@/data/glyphs";
 import { advance, canStart, dist, isDot } from "@/lib/trace";
 import { audio, sfx } from "@/lib/audio";
-import { PADR, layout, type Pose } from "@/lib/traceLayout";
+import { PADR, layout, solo, type Pose } from "@/lib/traceLayout";
+import { named } from "@/lib/name";
 import Hand, { type HandDemo, type HandPoint } from "./Hand";
 import type { PoseName } from "./Lio";
 
@@ -34,13 +35,15 @@ type Props = {
   ask?: number;
   /** Dipanggil saat anak mulai menebalkan huruf kecil. */
   onLower?: () => void;
+  /** Tulis namaku: `upper` sebenarnya huruf kecil sendirian → diperbesar di tengah papan. */
+  small?: boolean;
 };
 
 type Phase = "upper" | "toLower" | "lower" | "toBoth" | "both";
 type Spark = { x: number; y: number; vx: number; vy: number; life: number; r: number };
 
 const ID: Pose = { s: 1, ox: 0, oy: 0 };
-const PRAISE = ["Bagus!", "Pintar!", "Hebat, terus!", "Keren!"];
+const PRAISE = ["Bagus!", "Pintar!", "Hebat!", "Keren!"];
 /** Tebal garis dalam unit papan: [pemandu abu-abu, tinta berwarna]. */
 const WIDTH = { upper: [14, 10], lower: [12, 8.5] } as const;
 const T_LOWER = 800, T_BOTH = 900, T_HOLD = 1500;
@@ -49,7 +52,7 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const mix = (a: Pose, b: Pose, k: number): Pose => ({ s: lerp(a.s, b.s, k), ox: lerp(a.ox, b.ox, k), oy: lerp(a.oy, b.oy, k) });
 const ease = (k: number) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
 
-export default function TraceBoard({ upper, lower, kind, color: inkColor, size, onDone, onSay, onPose, onOops, onStrokes, startLower = false, onLower, ask = 0 }: Props) {
+export default function TraceBoard({ upper, lower, kind, color: inkColor, size, onDone, onSay, onPose, onOops, onStrokes, startLower = false, onLower, ask = 0, small = false }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   /** Titik contoh gerakan tangan untuk goresan yang sedang dikerjakan. */
   const handRef = useRef<() => HandDemo>(() => ({ pts: [] }));
@@ -63,6 +66,7 @@ export default function TraceBoard({ upper, lower, kind, color: inkColor, size, 
   });
 
   const lay = useMemo(() => (lower ? layout(upper, lower) : null), [upper, lower]);
+  const one = useMemo(() => (small ? solo(upper) : ID), [upper, small]);
 
   useEffect(() => {
     const canvas = canvasRef.current!;
@@ -76,13 +80,17 @@ export default function TraceBoard({ upper, lower, kind, color: inkColor, size, 
     let alive = true;
 
     const active = () => (st.phase === "upper" ? upper : st.phase === "lower" ? lower ?? null : null);
-    const activePose = () => (st.phase === "lower" && lay ? lay.lower : ID);
+    const activePose = () => (st.phase === "lower" && lay ? lay.lower : lower ? ID : one);
     const report = () => {
       const g = st.phase === "upper" || st.phase === "toLower" || !lower ? upper : lower;
       cb.current.onStrokes({ total: g.strokes.length, done: st.phase === "upper" || st.phase === "lower" ? st.stroke : g.strokes.length });
     };
 
-    cb.current.onSay(st.phase === "lower" ? `Ayo tebalkan ${lower!.ch} kecil! Mulai dari titik nomor satu ya.` : `Ayo tebalkan ${kind} ${upper.ch}! Mulai dari titik nomor satu ya.`);
+    cb.current.onSay(
+      st.phase === "lower" ? `Ayo tebalkan ${lower!.ch} kecil! Mulai dari titik nomor satu ya.`
+      : small ? `Ayo tebalkan ${upper.ch} kecil! Mulai dari titik nomor satu ya.`
+      : `Ayo tebalkan ${kind} ${upper.ch}! Mulai dari titik nomor satu ya.`,
+    );
     report();
 
     /* ---------- koordinat ---------- */
@@ -136,7 +144,7 @@ export default function TraceBoard({ upper, lower, kind, color: inkColor, size, 
       if (st.stroke >= g.strokes.length) return glyphDone();
       sfx.ding();
       cb.current.onPose(Math.random() < 0.5 ? "jempol" : "tepuk-tangan");
-      const praise = PRAISE[Math.floor(Math.random() * PRAISE.length)];
+      const praise = named(PRAISE[Math.floor(Math.random() * PRAISE.length)]);
       cb.current.onSay(isDot(g.strokes[st.stroke]) ? `${praise} Sekarang ketuk titiknya.` : `${praise} Sekarang garis nomor ${st.stroke + 1}.`);
     }
 
@@ -145,13 +153,13 @@ export default function TraceBoard({ upper, lower, kind, color: inkColor, size, 
       cb.current.onPose("tepuk-tangan");
       st.t0 = performance.now();
       if (st.phase === "upper" && !lower) {
-        // Angka: tidak ada huruf kecil, langsung selesai (centang besar diurus induk).
+        // Angka (atau satu huruf di Tulis namaku): langsung selesai (centang besar diurus induk).
         st.phase = "both";
-        cb.current.onSay(`Hebat! Itu angka ${upper.ch}.`);
+        cb.current.onSay(`${named("Hebat!")} Itu ${kind === "angka" ? "angka " : ""}${upper.ch}${small ? " kecil" : kind === "angka" ? "" : " besar"}.`);
         later(() => cb.current.onDone(), 700);
       } else if (st.phase === "upper") {
         st.phase = "toLower";
-        cb.current.onSay(`Hebat! Itu ${upper.ch} besar. Sekarang ${lower!.ch} kecil!`);
+        cb.current.onSay(`${named("Hebat!")} Itu ${upper.ch} besar. Sekarang ${lower!.ch} kecil!`);
         later(() => {
           st.phase = "lower";
           cb.current.onLower?.();
@@ -163,7 +171,7 @@ export default function TraceBoard({ upper, lower, kind, color: inkColor, size, 
         }, T_LOWER);
       } else {
         st.phase = "toBoth";
-        cb.current.onSay(`${upper.ch} besar dan ${lower!.ch} kecil. Keren!`);
+        cb.current.onSay(`${upper.ch} besar dan ${lower!.ch} kecil. ${named("Keren!")}`);
         later(() => { st.phase = "both"; }, T_BOTH);
         later(() => cb.current.onDone(), T_BOTH + T_HOLD);
       }
@@ -340,10 +348,11 @@ export default function TraceBoard({ upper, lower, kind, color: inkColor, size, 
       const k = ease(Math.min(1, (performance.now() - st.t0) / (st.phase === "toLower" ? T_LOWER : T_BOTH)));
       const ph = st.phase;
       if (!lower || !lay) {
-        // Angka: satu bentuk saja, tetap di tempatnya.
-        lines(ID);
-        if (ph === "upper") tracing(upper, ID, "upper", t);
-        else full(upper, 0, upper.strokes.length, ID, WIDTH.upper[1], color);
+        // Angka / satu huruf: satu bentuk saja, tetap di tempatnya.
+        const wk = small ? "lower" : "upper";
+        lines(one);
+        if (ph === "upper") tracing(upper, one, wk, t);
+        else full(upper, 0, upper.strokes.length, one, WIDTH[wk][1], color);
       } else {
       lines(ph === "upper" ? ID : ph === "toLower" ? mix(ID, lay.linesLower, k) : ph === "lower" ? lay.linesLower : ph === "toBoth" ? mix(lay.linesLower, lay.linesEnd, k) : lay.linesEnd);
 
@@ -384,7 +393,7 @@ export default function TraceBoard({ upper, lower, kind, color: inkColor, size, 
       canvas.removeEventListener("pointercancel", stop);
       canvas.removeEventListener("lostpointercapture", stop);
     };
-  }, [inkColor, kind, upper, lower, lay, startLower]);
+  }, [inkColor, kind, upper, lower, lay, one, small, startLower]);
 
   return (
     <>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { named } from "@/lib/name";
 import { NUM } from "@/data/letters";
 import { audio, sfx } from "@/lib/audio";
 import { shuffle } from "@/lib/progress";
@@ -54,7 +55,7 @@ export default function CountGame({ img, word, n: fixed, onDone, onSay, onPose, 
     if (done) return;
     if (v === n) {
       setDone(true);
-      onSay(`Betul! Ada ${NUM[n]} ${word}.`);
+      onSay(`${named("Betul!")} Ada ${NUM[n]} ${word}.`);
       onDone();
       return;
     }

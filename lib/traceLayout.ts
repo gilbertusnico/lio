@@ -35,3 +35,11 @@ export function layout(up: Glyph, lo: Glyph) {
     linesEnd: { s, ox: 0, oy } as Pose,
   };
 }
+
+/** Satu huruf kecil sendirian (Tulis namaku): diperbesar sampai ±1,6× di tengah papan, garis buku ikut membesar. */
+export function solo(g: Glyph): Pose {
+  const m = 7;
+  const bw = g.box.x1 - g.box.x0 + 2 * m, bh = g.box.y1 - g.box.y0 + 2 * m;
+  const s = Math.max(1, Math.min(1.6, 96 / bw, 96 / bh));
+  return { s, ox: 50 - (s * (g.box.x0 + g.box.x1)) / 2, oy: 50 - (s * (g.box.y0 + g.box.y1)) / 2 };
+}

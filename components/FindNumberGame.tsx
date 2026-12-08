@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { named } from "@/lib/name";
 import { NUM } from "@/data/letters";
 import type { NumberLevel } from "@/data/numbers";
 import { audio, sfx } from "@/lib/audio";
@@ -49,13 +50,13 @@ export default function FindNumberGame({ num, onDone, onSay, onPose, ask = 0 }: 
       const next = [...found, i];
       setFound(next);
       if (next.length >= FIND_TARGETS) {
-        onSay(`Hebat! Semua angka ${n} ketemu!`);
+        onSay(`${named("Hebat!")} Semua angka ${n} ketemu!`);
         onDone();
         return;
       }
       sfx.step(next.length - 1);
       onPose("jempol");
-      onSay(`Bagus! Itu ${NUM[n]}. Masih ada ${NUM[FIND_TARGETS - next.length]} lagi.`);
+      onSay(`${named("Bagus!")} Itu ${NUM[n]}. Masih ada ${NUM[FIND_TARGETS - next.length]} lagi.`);
     } else {
       sfx.oops();
       onPose("sedih");

@@ -23,11 +23,14 @@ import Icon from "./Icon";
 import Emo from "./Emo";
 import Pop from "./Pop";
 import { poke } from "@/lib/poke";
+import { loadName, loadNameDone, markAsked, praise, saveName, saveNameDone, setCurrentName, wasAsked } from "@/lib/name";
+import NameAsk from "./NameAsk";
+import NameScreen from "./NameScreen";
+import NameCard from "./NameCard";
+import Hutan from "./Hutan";
 import { LIO_POSES, lioSrc, type PoseName } from "./Lio";
 
-type Screen = "start" | "menu" | "map" | "nummap" | "play";
-const PRAISE = ["Bagus!", "Pintar!", "Hebat!", "Keren!"];
-const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
+type Screen = "start" | "menu" | "map" | "nummap" | "play" | "namaku";
 const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.2 } };
 
 /**
@@ -56,6 +59,12 @@ export default function Game() {
   const [progress, setProgress] = useState<Progress>(emptyProgress);
   const [numProgress, setNumProgress] = useState<NumProgress>(emptyNumProgress);
   const [musicOn, setMusicOn] = useState(true);
+  const [name, setName] = useState("");
+  const [nameDone, setNameDone] = useState(""); // nama yang sudah berhasil ditulis (stiker kartu nama)
+  const [nameAsk, setNameAsk] = useState<null | "first" | "edit" | "card">(null);
+  const [parentMenu, setParentMenu] = useState(false);
+  const [nameWin, setNameWin] = useState<null | { fresh: boolean }>(null);
+  const [forest, setForest] = useState(false);
   const fx = useRef<FxHandle>(null);
   const stickerImg = useRef<HTMLImageElement>(null);
   const leavingRef = useRef(false);
@@ -78,6 +87,10 @@ export default function Game() {
     setProgress(loadProgress());
     setNumProgress(loadNumProgress());
     setMusicOn(musicPref());
+    const nm = loadName();
+    setCurrentName(nm);
+    setName(nm);
+    setNameDone(loadNameDone());
     LIO_POSES.forEach((p) => { new Image().src = lioSrc(p); }); // supaya ganti pose tidak berkedip
     // PWA: simpan semua file game di HP supaya bisa main tanpa internet (out/sw.js, dibuat saat build).
     // Didaftarkan agak belakangan supaya tidak berebut dengan pemuatan layar pertama.
@@ -106,12 +119,16 @@ export default function Game() {
   useEffect(() => {
     backRef.current = () => {
       if (resetAsk) { setResetAsk(false); return true; }
+      if (nameAsk) { closeNameAsk(); return true; }
+      if (parentMenu) { setParentMenu(false); return true; }
+      if (forest) { setForest(false); return true; }
+      if (nameWin) { setNameWin(null); setScreen("menu"); return true; }
       if (album) { setAlbum(null); return true; }
       if (pay) { setPay(null); return true; }
       if (leaving) { setLeaving(false); const fn = pending.current; pending.current = null; fn?.(); return true; }
       if (win) { goMap(); return true; }
       if (intro) { setIntro(false); return true; }
-      if (screen === "play") { setLeaving(true); return true; }
+      if (screen === "play" || screen === "namaku") { setLeaving(true); return true; }
       if (screen === "map" || screen === "nummap") { setScreen("menu"); return true; }
       if (screen === "menu") { setScreen("start"); return true; }
       return false; // di cover: biarkan browser keluar seperti biasa
@@ -237,7 +254,37 @@ export default function Game() {
     resetSticker();
     setIntro(false);
     setLeaving(false);
-    setScreen(lesson === "angka" ? "nummap" : "map");
+    setScreen(screen === "namaku" ? "menu" : lesson === "angka" ? "nummap" : "map");
+  }
+
+  /** Tulis namaku: mulai (lagi) dari huruf pertama nama. */
+  function startName() {
+    clearTimer();
+    setNameWin(null);
+    setRound((r) => r + 1);
+    setScreen("namaku");
+    setPose("menunjuk");
+  }
+
+  function nameFinished() {
+    const fresh = nameDone !== name;
+    saveNameDone(name);
+    setNameDone(name);
+    sfx.win(); sfx.stars(); fx.current?.confetti();
+    setNameWin({ fresh });
+  }
+
+  function closeNameAsk() {
+    markAsked();
+    setNameAsk(null);
+  }
+
+  function saveNameAsk(n: string) {
+    const mode = nameAsk;
+    saveName(n);
+    setName(n);
+    setNameAsk(null);
+    if (mode === "card" && n) startName();
   }
 
   function resetProgress() {
@@ -247,6 +294,8 @@ export default function Game() {
     const n = emptyNumProgress();
     setNumProgress(n);
     saveNumProgress(n);
+    saveNameDone("");
+    setNameDone("");
   }
 
   return (
@@ -257,8 +306,8 @@ export default function Game() {
         {screen === "start" && (
           <motion.div key="start" {...fade}>
             <Cover
-              onStart={() => { audio(); if (musicOn) startMusic(); setScreen("menu"); }}
-              onAskReset={() => setResetAsk(true)}
+              onStart={() => { audio(); if (musicOn) startMusic(); setScreen("menu"); if (!wasAsked()) setNameAsk("first"); }}
+              onAskReset={() => setParentMenu(true)}
             />
           </motion.div>
         )}
@@ -266,7 +315,10 @@ export default function Game() {
           <motion.div key="menu" {...fade}>
             <LessonMenu
               letterStars={stickerCount} numberStars={Object.values(numProgress.done).filter(Boolean).length}
+              name={name} nameDone={!!name && nameDone === name}
               onLetters={() => { audio(); setScreen("map"); }} onNumbers={() => { audio(); setScreen("nummap"); }}
+              onName={() => { audio(); if (name) startName(); else setNameAsk("card"); }}
+              onForest={() => { audio(); setForest(true); }}
             />
           </motion.div>
         )}
@@ -278,6 +330,15 @@ export default function Game() {
         {screen === "map" && (
           <motion.div key="map" {...fade}>
             <LetterMap progress={progress} onPick={startLetter} onAlbum={() => { audio(); setAlbum("huruf"); }} />
+          </motion.div>
+        )}
+        {screen === "namaku" && (
+          <motion.div key={`namaku${round}`} {...fade}>
+            <NameScreen
+              name={name} bubble={bubble} pose={pose} musicOn={musicOn}
+              onSay={say} onPose={setPose} onDone={nameFinished}
+              onBack={() => setLeaving(true)} onToggleMusic={toggleMusic}
+            />
           </motion.div>
         )}
         {screen === "play" && (
@@ -328,7 +389,7 @@ export default function Game() {
 
       {/* Tombol 🗺️ saat main: tanya dulu, supaya tidak keluar karena kepencet */}
       <AnimatePresence>
-        {leaving && screen === "play" && (
+        {leaving && (screen === "play" || screen === "namaku") && (
           <motion.div key="leave" className="overlay on" id="leave" {...fade}>
             <div className="panel">
               <img className="leave-lio" src={lioSrc("sedih")} alt="" draggable={false} />
@@ -388,7 +449,8 @@ export default function Game() {
                 )}
               </div>
               <h3 id="winText">
-                {allDone ? `Hebat! Semua ${isNum ? "angka" : "huruf"} selesai!` : isNum ? `Angka ${N.n} selesai!` : `Huruf ${L.ch} selesai!`}
+                {allDone ? `Hebat${name ? `, ${name}` : ""}! Semua ${isNum ? "angka" : "huruf"} selesai!`
+                  : `${name ? `Hebat, ${name}! ` : ""}${isNum ? `Angka ${N.n}` : `Huruf ${L.ch}`} selesai!`}
               </h3>
               <div className="stars">
                 {[0, 1, 2].map((i) => (
@@ -425,7 +487,49 @@ export default function Game() {
       <AnimatePresence>{pay && <Paywall key="pay" fromWin={pay === "win"} onClose={() => setPay(null)} />}</AnimatePresence>
 
       <AnimatePresence>
-        {album && <Album key="album" progress={progress} numProgress={numProgress} tab={album} onClose={() => setAlbum(null)} />}
+        {album && <Album key="album" progress={progress} numProgress={numProgress} tab={album} onClose={() => setAlbum(null)} onForest={() => { setAlbum(null); setForest(true); }} />}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {forest && (
+          <Hutan key="hutan" progress={progress} numProgress={numProgress} name={name} nameDone={!!name && nameDone === name} onClose={() => setForest(false)} />
+        )}
+      </AnimatePresence>
+
+      {/* Tulis namaku selesai: kartu nama sebagai stiker */}
+      <AnimatePresence>
+        {nameWin && (
+          <motion.div key="namewin" className="overlay light on" id="nameWin" {...fade}>
+            <Leaves />
+            <div className="panel">
+              <div className="win-row">
+                <span className="pokeable" onPointerDown={(e) => { audio(); sfx.boing(); poke(e.currentTarget, "poke-up"); }}>
+                  <img className="lio lio-win" src={lioSrc("lompat")} alt="Lio" draggable={false} />
+                </span>
+                <motion.div
+                  className="new-sticker name-sticker"
+                  initial={{ scale: 0, rotate: -30, opacity: 0 }} animate={{ scale: 1, rotate: -6, opacity: 1 }}
+                  transition={{ type: "spring", stiffness: 380, damping: 14, delay: 0.55 }}
+                >
+                  <NameCard name={name} />
+                  {nameWin.fresh && <span>Stiker baru!</span>}
+                </motion.div>
+              </div>
+              <h3 id="winText">{`Hebat, ${name}! Kamu bisa menulis namamu!`}</h3>
+              <div className="stars">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="pokeable" onPointerDown={(e) => { audio(); sfx.ding(); poke(e.currentTarget, "poke-spin", 500); }}>
+                    <Emo name="star" />
+                  </span>
+                ))}
+              </div>
+              <div className="row" style={{ justifyContent: "center", marginTop: 16 }}>
+                <button className="btn ghost" id="nameRetry" onClick={startName}><Icon name="retry" /> Lagi</button>
+                <button className="btn green" id="nameNext" onClick={() => { setNameWin(null); setScreen("menu"); }}>Lanjut <Icon name="next" /></button>
+              </div>
+            </div>
+          </motion.div>
+        )}
       </AnimatePresence>
 
       {(screen === "menu" || screen === "map" || screen === "nummap") && !intro && (
@@ -437,12 +541,36 @@ export default function Game() {
           <Emo name="home" />
         </button>
       )}
-      {screen !== "play" && (
+      {screen !== "play" && screen !== "namaku" && !forest && (
         <button className={`btn ghost icon-btn music-btn music-float${musicOn ? "" : " off"}`} aria-label="Musik" onClick={toggleMusic}>
           <Emo name={musicOn ? "music" : "mute"} />
         </button>
       )}
       <Fx ref={fx} />
+
+      {/* Menu orang tua (tekan lama logo "Lio" 3 detik): ganti nama anak, hapus progres */}
+      <AnimatePresence>
+        {parentMenu && (
+          <motion.div key="parent" className="overlay on" id="parentMenu" {...fade}>
+            <div className="panel parent-panel">
+              <p className="name-for">Untuk Ayah/Bunda</p>
+              <h3 className="leave-title">Pengaturan</h3>
+              <div className="leave-btns">
+                <button className="btn green" id="pmName" onClick={() => { setParentMenu(false); setNameAsk("edit"); }}>
+                  {name ? "Ganti nama" : "Isi nama anak"}
+                  {name && <span className="pm-name">Sekarang: {name}</span>}
+                </button>
+                <button className="btn ghost pm-reset" id="pmReset" onClick={() => { setParentMenu(false); setResetAsk(true); }}>Hapus progres</button>
+                <button className="btn ghost" id="pmClose" onClick={() => setParentMenu(false)}>Tutup</button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {nameAsk && <NameAsk key="nameask" name={name} first={nameAsk !== "edit"} onSave={saveNameAsk} onSkip={closeNameAsk} />}
+      </AnimatePresence>
 
       {/* Konfirmasi reset progres (untuk orang tua; dibuka dengan menekan lama logo "Lio" 3 detik) */}
       <AnimatePresence>

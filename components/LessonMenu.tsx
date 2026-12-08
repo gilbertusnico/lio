@@ -4,15 +4,28 @@ import Pop from "./Pop";
 import Emo from "./Emo";
 import { LETTERS } from "@/data/letters";
 import { NUMBERS } from "@/data/numbers";
+import { named } from "@/lib/name";
+import { lioSrc } from "./Lio";
 
-type Props = { letterStars: number; numberStars: number; onLetters: () => void; onNumbers: () => void };
+type Props = {
+  letterStars: number; numberStars: number; name: string; nameDone: boolean;
+  onLetters: () => void; onNumbers: () => void; onName: () => void; onForest: () => void;
+};
 
-/** Layar Pilih Pelajaran: dua kartu besar, Huruf dan Angka. Anak belum bisa membaca, jadi isinya ikon dan contoh besar. */
-export default function LessonMenu({ letterStars, numberStars, onLetters, onNumbers }: Props) {
+/**
+ * Layar Pilih Pelajaran: kartu besar Huruf, Angka, dan Namaku (tulis nama sendiri).
+ * Anak belum bisa membaca, jadi isinya ikon dan contoh besar. Lio menyapa dengan nama anak kalau ada.
+ */
+export default function LessonMenu({ letterStars, numberStars, name, nameDone, onLetters, onNumbers, onName, onForest }: Props) {
   return (
     <section id="menu" className="screen on">
       <Pop><h2><span className="sparkle">Pilih Pelajaran</span></h2></Pop>
-      <div className="menu-cards">
+      <Pop className="menu-hello" delay={0.04}>
+        <img src={lioSrc("depan-melambai")} alt="" draggable={false} />
+        <div className="bubble" id="menuHello">{named("Halo!")} Mau belajar apa hari ini?</div>
+        <button className="btn ghost icon-btn menu-forest" id="btnForest" onClick={onForest} aria-label="Hutan Lio"><Emo name="tree" /></button>
+      </Pop>
+      <div className="menu-cards three">
         <Pop delay={0.08} from={0.8} className="menu-wrap">
           <button className="lesson-card letters" onClick={onLetters} aria-label="Pelajaran huruf">
             <span className="lc-stars"><Emo name="star" /> {letterStars}/{LETTERS.length}</span>
@@ -35,6 +48,16 @@ export default function LessonMenu({ letterStars, numberStars, onLetters, onNumb
               <img src="/fruits/anggur.webp" alt="" draggable={false} />
             </span>
             <span className="lc-name">Angka</span>
+          </button>
+        </Pop>
+        <Pop delay={0.28} from={0.8} className="menu-wrap">
+          <button className="lesson-card name" id="cardName" onClick={onName} aria-label="Tulis namaku">
+            {nameDone && <span className="lc-stars"><Emo name="star" /> 1/1</span>}
+            <img className="lc-lio" src={lioSrc("jempol")} alt="" draggable={false} />
+            <span className="lc-col">
+              <span className="lc-sample">{name || "Aa"}</span>
+              <span className="lc-name">Namaku</span>
+            </span>
           </button>
         </Pop>
       </div>

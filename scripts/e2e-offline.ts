@@ -14,6 +14,7 @@ async function main() {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
+  await page.addInitScript(() => localStorage.setItem("lio-nama-ditanya", "1")); // layar isi nama dites di e2e-nama
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
 

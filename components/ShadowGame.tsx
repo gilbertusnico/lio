@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { named } from "@/lib/name";
 import { motion } from "motion/react";
 import { LETTERS, SHADOW_CONFUSABLE, type Letter } from "@/data/letters";
 import { audio, sfx } from "@/lib/audio";
@@ -80,7 +81,7 @@ export default function ShadowGame({ letter, onDone, onSay, onPose, ask = 0 }: P
     sfx.snap();
     sfx.ding();
     onPose("jempol");
-    onSay(`Betul! Itu bayangan ${nameOf(target)}.`);
+    onSay(`${named("Betul!")} Itu bayangan ${nameOf(target)}.`);
     // beri waktu melihat bayangan berubah jadi gambar, lalu ronde berikutnya
     timer.current = setTimeout(() => {
       if (r + 1 >= ROUNDS) return onDone();

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { named } from "@/lib/name";
 import { motion } from "motion/react";
 import { NUM } from "@/data/letters";
 import type { NumberLevel } from "@/data/numbers";
@@ -69,13 +70,13 @@ export default function MatchCountGame({ num, onDone, onSay, onPose, ask = 0 }: 
     setMatched(next);
     sfx.snap();
     if (next.length >= groups.length) {
-      onSay(`Hebat! Semua jumlahnya cocok!`);
+      onSay(`${named("Hebat!")} Semua jumlahnya cocok!`);
       timer.current = setTimeout(onDone, 500);
       return;
     }
     sfx.ding();
     onPose("jempol");
-    onSay(`Betul! Itu ${NUM[v]}. Ayo kartu berikutnya!`);
+    onSay(`${named("Betul!")} Itu ${NUM[v]}. Ayo kartu berikutnya!`);
   }
 
   function tapOnly() {

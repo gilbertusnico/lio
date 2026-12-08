@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { named } from "@/lib/name";
 import { NUM, type Letter } from "@/data/letters";
 import { audio, sfx } from "@/lib/audio";
 import { shuffle } from "@/lib/progress";
@@ -51,13 +52,13 @@ export default function FindGame({ letter, onDone, onSay, onPose, ask = 0 }: Pro
       const next = [...found, i];
       setFound(next);
       if (next.length >= total) {
-        onSay(`Hebat! Semua ${letter.ch} dan ${lo} ketemu!`);
+        onSay(`${named("Hebat!")} Semua ${letter.ch} dan ${lo} ketemu!`);
         onDone();
         return;
       }
       sfx.step(next.length - 1); // nada naik tiap temuan
       onPose("jempol");
-      onSay(`Bagus! Masih ada ${NUM[total - next.length]} lagi.`);
+      onSay(`${named("Bagus!")} Masih ada ${NUM[total - next.length]} lagi.`);
     } else {
       sfx.oops();
       onPose("sedih");

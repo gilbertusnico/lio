@@ -8,6 +8,7 @@ import type { NumProgress, Progress } from "@/lib/progress";
 import { audio, sfx } from "@/lib/audio";
 import Pop from "./Pop";
 import Icon from "./Icon";
+import Emo from "./Emo";
 
 export type AlbumTab = "huruf" | "angka";
 
@@ -16,8 +17,8 @@ export type AlbumTab = "huruf" | "angka";
  * Belum didapat = bayangan abu-abu; sudah didapat = gambar berwarna + nama.
  * Semua kotak bisa diketuk dan bereaksi.
  */
-export default function Album({ progress, numProgress, tab: tab0, onClose }: {
-  progress: Progress; numProgress: NumProgress; tab: AlbumTab; onClose: () => void;
+export default function Album({ progress, numProgress, tab: tab0, onClose, onForest }: {
+  progress: Progress; numProgress: NumProgress; tab: AlbumTab; onClose: () => void; onForest: () => void;
 }) {
   const [tab, setTab] = useState<AlbumTab>(tab0);
   const [hit, setHit] = useState<{ i: number; n: number } | null>(null);
@@ -71,6 +72,9 @@ export default function Album({ progress, numProgress, tab: tab0, onClose }: {
           </button>
         ))}
       </div>
+      <button className="btn green album-forest" id="albumForest" onClick={() => { audio(); onForest(); }}>
+        <Emo name="tree" /> Hutan Lio
+      </button>
       <div className={`album-grid${tab === "angka" ? " nums" : ""}`} key={tab}>
         {items.map((s, i) => (
           <Pop key={s.key} i={i} step={0.018} delay={0.08} from={0.5}>

@@ -15,6 +15,7 @@
     "e2e": "tsx scripts/e2e.ts",
     "e2e:angka": "tsx scripts/e2e-angka.ts",
     "e2e:offline": "tsx scripts/e2e-offline.ts",
+    "e2e:nama": "tsx scripts/e2e-nama.ts",
     "icons": "node scripts/build-icons.mjs",
     "ui": "node scripts/build-ui.mjs"
   },

@@ -155,6 +155,8 @@ async function playRound(page: Page, n: number, shot: (s: string) => Promise<voi
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
   const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
+  await page.addInitScript(() => localStorage.setItem("lio-nama-ditanya", "1")); // layar isi nama dites di e2e-nama
+
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

@@ -211,6 +211,8 @@ async function playLetter(page: Page, ch: string, shot: (n: string) => Promise<v
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM || undefined });
   const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: 1 });
+  // Layar isi nama (pertama kali) dites di e2e-nama; di sini dilewati.
+  await page.addInitScript(() => localStorage.setItem("lio-nama-ditanya", "1"));
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
@@ -307,8 +309,10 @@ async function main() {
     await page.mouse.move(logo.x + logo.width / 2, logo.y + logo.height / 2);
     await page.mouse.down();
     await page.locator(".hold-ring").waitFor({ timeout: 1000 });
-    await page.locator("#reset").waitFor({ timeout: 5000 });
+    await page.locator("#parentMenu").waitFor({ timeout: 5000 }); // menu orang tua → Hapus progres
     await page.mouse.up();
+    await page.locator("#pmReset").click({ force: true });
+    await page.locator("#reset").waitFor({ timeout: 2000 });
   };
   await hold();
   await page.locator("#resetNo").click({ force: true });
